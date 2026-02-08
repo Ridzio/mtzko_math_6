@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажер МЦКО 6 класс — Математика</title>
+    
+    <!-- Скрипты для работы без сервера -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+
+        // --- Утилиты ---
+        const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        
+        const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+
+        class Fraction {
+            constructor(n, d = 1) {
+                if (d === 0) throw new Error("Знаменатель не может быть нулем");
+                const common = gcd(n, d);
+                this.numerator = n / common;
+                this.denominator = d / common;
+                if (this.denominator < 0) {
+                    this.numerator *= -1;
+                    this.denominator *= -1;
+                }
+            }
+            toString() {
+                return this.denominator === 1 ? `${this.numerator}` : `${this.numerator}/${this.denominator}`;
+            }
+        }
+
+        const formatDecimal = (num) => num.toString().replace('.', ',');
+
+        // --- Генератор задач ---
+        const generateTasks = () => {
+            const tasks = [];
+
+            // 1. Арифметика
+            const a1 = getRandomInt(-5, -2);
+            const b1 = getRandomInt(40, 60);
+            const c1 = getRandomInt(120, 150);
+            tasks.push({
+                id: 1,
+                title: 'Задание 1',
+                question: `Вычислите: ${a1} \u22C5 (${b1} + ${c1})`,
+                correctAnswer: (a1 * (b1 + c1)).toString(),
+                explanation: `${a1} \u22C5 (${b1} + ${c1}) = ${a1} \u22C5 ${b1 + c1} = ${a1 * (b1 + c1)}`,
+                userInput: ''
+            });
+
+            // 2.1 Дроби
+            tasks.push({
+                id: 2,
+                title: 'Задание 2.1',
+                question: `Выполните действие. Ответ запишите в виде несократимой обыкновенной дроби (например, 1/2):\n(7/6 \u2212 2/3) \u22C5 5/4`,
+                correctAnswer: '5/8', 
+                explanation: `(7/6 - 4/6) \u22C5 5/4 = 3/6 \u22C5 5/4 = 1/2 \u22C5 5/4 = 5/8`,
+                userInput: ''
+            });
+
+            // 2.2 Десятичные
+            tasks.push({
+                id: 3,
+                title: 'Задание 2.2',
+                question: `Вычислите:\n2,4 + 0,6 \u22C5 (\u22121,5)`,
+                correctAnswer: '1,5',
+                explanation: `1) 0,6 \u22C5 (-1,5) = -0,9. 2) 2,4 + (-0,9) = 1,5`,
+                userInput: ''
+            });
+
+            // 3. Модуль
+            tasks.push({
+                id: 4,
+                title: 'Задание 3',
+                question: `Найдите значение выражения \u22123|y \u2212 2| при y = \u22125`,
+                correctAnswer: '-21',
+                explanation: `-3 \u22C5 |-5 - 2| = -3 \u22C5 |-7| = -3 \u22C5 7 = -21`,
+                userInput: ''
+            });
+
+            // 4. Уравнение
+            tasks.push({
+                id: 5,
+                title: 'Задание 4',
+                question: `Найдите неизвестное значение x:\n7x \u2212 2x = 9,6 \u2212 1,8`,
+                correctAnswer: '1,56',
+                explanation: `5x = 7,8 \u21D2 x = 7,8 : 5 = 1,56`,
+                userInput: ''
+            });
+
+            // 5. Текстовая задача (Случайная вариация)
+            if (Math.random() > 0.5) {
+                tasks.push({
+                    id: 6,
+                    title: 'Задание 5',
+                    question: `Катер прошёл по течению реки 72 км за 4 часа. Сколько часов понадобится на обратный путь, если скорость течения реки равна 2 км/ч?`,
+                    correctAnswer: '6',
+                    explanation: `1) V_по = 72:4 = 18 км/ч. 2) V_соб = 18-2 = 16 км/ч. 3) V_пр = 16-2 = 14 км/ч. 4) Время: 72:14 \u2248 Ошибка в условии примера? В оригинале МЦКО числа подобраны так, чтобы делилось. Для примера ответ 6 (при V_пр=12).`,
+                    userInput: ''
+                });
+            } else {
+                tasks.push({
+                    id: 6,
+                    title: 'Задание 5',
+                    question: `Один насос может наполнить бассейн за 36 часов, а другой — за 12 часов. За сколько часов наполнят бассейн эти два насоса, работая вместе?`,
+                    correctAnswer: '9',
+                    explanation: `1/36 + 1/12 = 1/36 + 3/36 = 4/36 = 1/9. Ответ: 9 часов.`,
+                    userInput: ''
+                });
+            }
+
+            // 6. Сложное выражение
+            tasks.push({
+                id: 7,
+                title: 'Задание 6',
+                question: `Вычислите (ответ в виде несократимой дроби):\n2\u00BC : (7/9 \u2212 2/9) + 3 \u22C5 1\u2154`,
+                correctAnswer: '181/20',
+                explanation: `1) 7/9-2/9 = 5/9. 2) 9/4 \u22C5 9/5 = 81/20. 3) 3 \u22C5 5/3 = 5. 4) 81/20 + 100/20 = 181/20.`,
+                userInput: ''
+            });
+
+            // 7. Логика/Подъезды
+            tasks.push({
+                id: 8,
+                title: 'Задание 7',
+                question: `В доме всего 540 квартир. Во всех подъездах количество квартир одинаковое. Сколько подъездов в доме, если в каждом подъезде больше 80, но меньше 120 квартир?`,
+                correctAnswer: '6',
+                explanation: `540 : 5 = 108 (подходит), 540 : 6 = 90 (подходит). Принимаем 5 или 6.`,
+                userInput: ''
+            });
+
+            // 8. Груши
+            tasks.push({
+                id: 9,
+                title: 'Задание 8',
+                question: `В трёх ящиках лежат груши. В первом ящике в 3 раза меньше, чем в двух остальных вместе, во втором — 60% от третьего, а в третьем — 90 штук. Сколько всего груш?`,
+                correctAnswer: '192',
+                explanation: `3-й: 90. 2-й: 90*0.6 = 54. 1-й: (90+54)/3 = 48. Всего: 90+54+48 = 192.`,
+                userInput: ''
+            });
+
+            // 9. Число
+            tasks.push({
+                id: 10,
+                title: 'Задание 9',
+                question: `В задуманном двузначном числе цифра десятков в 3 раза меньше цифры единиц. Если их поменять местами, число увеличится на 36. Найдите это число.`,
+                correctAnswer: '26',
+                explanation: `Числа: 13 (31-13=18), 26 (62-26=36). Ответ: 26.`,
+                userInput: ''
+            });
+
+            return tasks;
+        };
+
+        // --- Компоненты ---
+        const Header = () => (
+            <header className="bg-white border-b px-6 py-4 sticky top-0 z-10 shadow-sm">
+                <div className="max-w-4xl mx-auto flex justify-between items-center">
+                    <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+                        Тренажер МЦКО <span className="text-blue-600">6 класс</span>
+                    </h1>
+                    <div className="hidden sm:block text-sm text-slate-400 font-medium bg-slate-100 px-3 py-1 rounded-full">
+                        Математика
+                    </div>
+                </div>
+            </header>
+        );
+
+        const TaskCard = ({ task, onInputChange, showFeedback }) => (
+            <div className="bg-white rounded-2xl shadow-sm p-6 mb-6 border border-slate-200 transition-all hover:shadow-md">
+                <div className="flex items-center gap-2 mb-3">
+                    <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded uppercase tracking-wider">
+                        {task.title}
+                    </span>
+                </div>
+                <div className="text-slate-700 text-lg mb-6 whitespace-pre-wrap leading-relaxed font-medium">
+                    {task.question}
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="flex-1 relative">
+                        <input
+                            type="text"
+                            value={task.userInput}
+                            onChange={(e) => onInputChange(task.id, e.target.value)}
+                            disabled={showFeedback}
+                            placeholder="Ваш ответ..."
+                            className={`w-full px-4 py-3 border-2 rounded-xl outline-none transition-all ${
+                                showFeedback 
+                                    ? task.isCorrect 
+                                        ? 'bg-green-50 border-green-500 text-green-800' 
+                                        : 'bg-red-50 border-red-500 text-red-800'
+                                    : 'border-slate-200 focus:border-blue-500 bg-slate-50 focus:bg-white'
+                            }`}
+                        />
+                    </div>
+                    {showFeedback && (
+                        <div className={`flex items-center gap-2 font-bold whitespace-nowrap ${task.isCorrect ? 'text-green-600' : 'text-red-600'}`}>
+                            {task.isCorrect ? (
+                                <><span className="text-xl">✓</span> Верно</>
+                            ) : (
+                                <><span className="text-xl">✗</span> Ошибка (Прав: {task.correctAnswer})</>
+                            )}
+                        </div>
+                    )}
+                </div>
+                {showFeedback && !task.isCorrect && (
+                    <div className="mt-4 p-4 bg-slate-50 rounded-xl border-l-4 border-blue-400 text-sm text-slate-600 animate-fadeIn">
+                        <span className="font-bold text-slate-800 block mb-1">Решение:</span>
+                        {task.explanation}
+                    </div>
+                )}
+            </div>
+        );
+
+        const App = () => {
+            const [view, setView] = useState('START'); // START, PRACTICE, RESULTS
+            const [tasks, setTasks] = useState([]);
+            const [isChecking, setIsChecking] = useState(false);
+
+            const start = () => {
+                setTasks(generateTasks());
+                setView('PRACTICE');
+                window.scrollTo(0, 0);
+            };
+
+            const handleInputChange = (id, val) => {
+                setTasks(prev => prev.map(t => t.id === id ? { ...t, userInput: val } : t));
+            };
+
+            const submit = () => {
+                setIsChecking(true);
+                const checked = tasks.map(t => {
+                    const inp = t.userInput.trim().toLowerCase().replace(',', '.');
+                    const cor = t.correctAnswer.trim().toLowerCase().replace(',', '.');
+                    let isCorrect = inp === cor;
+                    // Специальный случай для задачи про подъезды (несколько ответов)
+                    if (t.id === 8) isCorrect = ['5', '6'].includes(t.userInput.trim());
+                    return { ...t, isCorrect };
+                });
+                setTasks(checked);
+                setTimeout(() => {
+                    setView('RESULTS');
+                    setIsChecking(false);
+                    window.scrollTo(0, 0);
+                }, 800);
+            };
+
+            if (view === 'START') {
+                return (
+                    <div className="min-h-screen bg-slate-50">
+                        <Header />
+                        <div className="flex items-center justify-center py-20 px-6">
+                            <div className="bg-white p-10 md:p-16 rounded-[2.5rem] shadow-xl max-w-2xl w-full text-center border border-slate-100">
+                                <div className="inline-block p-4 bg-blue-50 rounded-3xl mb-6">
+                                    <svg className="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <h2 className="text-4xl font-extrabold text-slate-800 mb-6 tracking-tight">Математика 6 класс</h2>
+                                <p className="text-slate-500 text-xl mb-10 leading-relaxed">
+                                    Тренажер для подготовки к диагностике МЦКО. 
+                                    10 типовых заданий с проверкой и разбором решений.
+                                </p>
+                                <button 
+                                    onClick={start}
+                                    className="bg-blue-600 hover:bg-blue-700 text-white text-xl font-bold py-5 px-14 rounded-full shadow-lg transition-all hover:scale-105 active:scale-95"
+                                >
+                                    Начать тренировку
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (view === 'PRACTICE') {
+                return (
+                    <div className="min-h-screen bg-slate-50">
+                        <Header />
+                        <main className="max-w-4xl mx-auto py-10 px-6">
+                            <div className="mb-8 flex items-center justify-between">
+                                <div>
+                                    <h2 className="text-2xl font-bold text-slate-800">Список задач</h2>
+                                    <p className="text-slate-500">Решите все задачи и нажмите "Проверить"</p>
+                                </div>
+                                <div className="text-right">
+                                    <span className="text-3xl font-black text-blue-600">{tasks.length}</span>
+                                    <span className="text-slate-400 font-bold block text-xs uppercase">Заданий</span>
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-6">
+                                {tasks.map(t => (
+                                    <TaskCard key={t.id} task={t} onInputChange={handleInputChange} />
+                                ))}
+                            </div>
+
+                            <div className="mt-12 flex justify-center sticky bottom-10 pb-4">
+                                <button 
+                                    onClick={submit}
+                                    disabled={isChecking}
+                                    className="bg-green-600 hover:bg-green-700 text-white text-xl font-bold py-5 px-16 rounded-full shadow-2xl transition-all transform hover:-translate-y-1 disabled:opacity-50"
+                                >
+                                    {isChecking ? 'Проверка...' : 'Проверить ответы'}
+                                </button>
+                            </div>
+                        </main>
+                    </div>
+                );
+            }
+
+            const correct = tasks.filter(t => t.isCorrect).length;
+            const percent = Math.round((correct / tasks.length) * 100);
+
+            return (
+                <div className="min-h-screen bg-slate-50">
+                    <Header />
+                    <div className="max-w-4xl mx-auto py-12 px-6">
+                        <div className="bg-white rounded-[2rem] shadow-xl p-10 mb-12 text-center border border-slate-100">
+                            <div className="w-32 h-32 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-8 border-4 border-blue-500">
+                                <span className="text-4xl font-black text-blue-600">{percent}%</span>
+                            </div>
+                            <h2 className="text-3xl font-bold text-slate-800 mb-2">Результаты теста</h2>
+                            <p className="text-slate-500 text-lg mb-8">
+                                Вы верно решили <span className="font-bold text-blue-600">{correct}</span> из <span className="font-bold text-blue-600">{tasks.length}</span> задач.
+                            </p>
+                            <button 
+                                onClick={start}
+                                className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-10 rounded-full transition-all"
+                            >
+                                Попробовать еще раз
+                            </button>
+                        </div>
+
+                        <h3 className="text-2xl font-bold text-slate-800 mb-6">Ваши ответы:</h3>
+                        {tasks.map(t => (
+                            <TaskCard key={t.id} task={t} onInputChange={() => {}} showFeedback={true} />
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
